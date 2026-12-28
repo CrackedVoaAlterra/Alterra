@@ -1,0 +1,90 @@
+
+name: AltExecutor
+version: 2.0.0
+identifier: com.alt.executor
+
+target:
+  platform: ios
+  minimum_version: "15.0"
+  architecture:
+    - arm64
+  language:
+    - objective-c++
+    - c++
+
+compiler:
+  standard: c++17
+  optimization: O2
+  frameworks:
+    - UIKit
+    - Foundation
+    - QuartzCore
+
+lua:
+  version: "5.4"
+  enabled: true
+  libraries:
+    - base
+    - table
+    - string
+    - math
+    - utf8
+  disabled_libraries:
+    - io
+    - os
+    - package
+    - debug
+  instruction_limit: 1000000
+  memory_limit_mb: 32
+
+interface:
+  name: AltExecutor
+  theme: dark
+  accent: "#7487FF"
+  background: "#10121A"
+  secondary: "#191D29"
+  corner_radius: 16
+  blur: true
+  animation: true
+
+  launcher:
+    enabled: true
+    draggable: true
+    diameter: 56
+
+  window:
+    draggable: true
+    resizable: true
+    collapsible: true
+    width: 340
+    height: 510
+
+  editor:
+    line_numbers: true
+    syntax_highlighting: true
+    autocomplete: true
+    tabs: true
+    autosave: true
+
+  console:
+    timestamps: true
+    severity_filter: true
+    auto_scroll: true
+
+features:
+  script_editor: true
+  script_execution: true
+  runtime_diagnostics: true
+  error_handling: true
+  script_storage: true
+  settings: true
+
+security:
+  isolated_runtime: true
+  restricted_libraries: true
+  memory_limits: true
+  instruction_limits: true
+
+output:
+  directory: build
+  artifact: AltExecutor
