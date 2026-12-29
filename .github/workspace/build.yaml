@@ -1,90 +1,56 @@
+name: Build AltExecutor Dylib
 
-name: AltExecutor
-version: 2.0.0
-identifier: com.alt.executor
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
 
-target:
-  platform: ios
-  minimum_version: "15.0"
-  architecture:
-    - arm64
-  language:
-    - objective-c++
-    - c++
+jobs:
+  build:
+    runs-on: macos-latest
 
-compiler:
-  standard: c++17
-  optimization: O2
-  frameworks:
-    - UIKit
-    - Foundation
-    - QuartzCore
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-lua:
-  version: "5.4"
-  enabled: true
-  libraries:
-    - base
-    - table
-    - string
-    - math
-    - utf8
-  disabled_libraries:
-    - io
-    - os
-    - package
-    - debug
-  instruction_limit: 1000000
-  memory_limit_mb: 32
+      - name: Download and prepare Lua 5.4
+        run: |
+          curl -fsSL https://lua.org -o lua.tar.gz
+          tar -xzf lua.tar.gz
+          rm -f lua-5.4.9/src/lua.c lua-5.4.9/src/luac.c
 
-interface:
-  name: AltExecutor
-  theme: dark
-  accent: "#7487FF"
-  background: "#10121A"
-  secondary: "#191D29"
-  corner_radius: 16
-  blur: true
-  animation: true
+      - name: Compile Lua 5.4 and overlay.mm
+        run: |
+          mkdir -p build/obj
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          
+          # Compile Lua 5.4 C files in parallel for speed
+          ls lua-5.4.9/src/*.c | xargs -P 4 -I {} clang -O2 -arch arm64 \
+            -isysroot "$SDK_PATH" \
+            -miphoneos-version-min=15.0 \
+            -DLUA_USE_POSIX \
+            -c {} -o build/obj/$(basename {} .c).o
 
-  launcher:
-    enabled: true
-    draggable: true
-    diameter: 56
+          # Compile overlay.mm and link everything into AltExecutor.dylib
+          clang++ -std=c++17 -O2 -arch arm64 \
+            -isysroot "$SDK_PATH" \
+            -miphoneos-version-min=15.0 \
+            -dynamiclib \
+            -fobjc-arc \
+            -fvisibility=hidden \
+            -Ilua-5.4.9/src \
+            -framework UIKit \
+            -framework Foundation \
+            -framework QuartzCore \
+            build/obj/*.o overlay.mm \
+            -o build/AltExecutor.dylib
 
-  window:
-    draggable: true
-    resizable: true
-    collapsible: true
-    width: 340
-    height: 510
+          # Strip local symbols to keep the dylib lightweight and fast
+          strip -x build/AltExecutor.dylib
 
-  editor:
-    line_numbers: true
-    syntax_highlighting: true
-    autocomplete: true
-    tabs: true
-    autosave: true
-
-  console:
-    timestamps: true
-    severity_filter: true
-    auto_scroll: true
-
-features:
-  script_editor: true
-  script_execution: true
-  runtime_diagnostics: true
-  error_handling: true
-  script_storage: true
-  settings: true
-
-security:
-  isolated_runtime: true
-  restricted_libraries: true
-  memory_limits: true
-  instruction_limits: true
-
-output:
-  directory: build
-  artifact: AltExecutor
+      - name: Upload AltExecutor ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          name: AltExecutor
+          path: build/AltExecutor.dylib
+          compression-level: 6
